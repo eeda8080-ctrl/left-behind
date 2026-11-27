@@ -4,3 +4,9 @@ qms.db-journal
 qms.log
 exports/
 __pycache__/
+qms_demo.db
+qms_client.json
+uploads/
+backups/
+.env
+.pytest_cache/
