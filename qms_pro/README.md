@@ -153,6 +153,22 @@ enrolments. Change the default passwords immediately in a real deployment. Demo 
    recalculated and the change is recorded in the audit history. Overall overrides and "restore original
    automatic marks" are also audited.
 
+## Single-file edition
+
+`standalone/main.py` contains the whole application (every module of `qms/` plus the server) in one file, for
+direct download. Put it in an empty folder and run it — the database, exports and logs are created next to it:
+
+| What | Command |
+|---|---|
+| Desktop app | `python main.py` |
+| Demo environment | `python main.py --demo` |
+| Central server | `python main.py --serve --host 0.0.0.0 --port 8000` |
+| Client of a server | `python main.py --server http://SERVER-IP:8000` |
+
+It starts with the Python standard library only; install `requirements.txt` for PDF import, OCR, Excel/PDF
+reports, Arabic shaping on Linux and the server. It is generated with `python tools/bundle.py` — edit `qms/`, not
+the generated file. The full test suite also passes when run against the single file.
+
 ## 6. Tests
 
 ```bash

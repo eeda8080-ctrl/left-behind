@@ -16,7 +16,7 @@ from datetime import datetime
 
 from .core import CFG, QMSError, ValidationError, PermissionDenied, AttemptClosed, TS_FMT, log
 
-A, F, P = "actor", "file", "public"   # policies
+POL_ACTOR, POL_FILE, POL_PUBLIC = "actor", "file", "public"   # policies
 RPC_METHODS = {}
 for _svc, _names in {
     "auth": "me logout change_password",
@@ -40,14 +40,14 @@ for _svc, _names in {
     "system": "info",
 }.items():
     for _n in _names.split():
-        RPC_METHODS["%s.%s" % (_svc, _n)] = A
+        RPC_METHODS["%s.%s" % (_svc, _n)] = POL_ACTOR
 for _n in ("export student_results exam_results leaderboard instructor_statistics adjustments activity_logs_filtered "
            "exam_summary_txt student_result_txt performance_txt").split():
-    RPC_METHODS["reports.%s" % _n] = F
-RPC_METHODS["system.backup"] = F
+    RPC_METHODS["reports.%s" % _n] = POL_FILE
+RPC_METHODS["system.backup"] = POL_FILE
 RPC_METHODS["settings.get"] = "authenticated"
-RPC_METHODS["system.status"] = P
-RPC_METHODS["auth.demo_microsoft_accounts"] = P
+RPC_METHODS["system.status"] = POL_PUBLIC
+RPC_METHODS["auth.demo_microsoft_accounts"] = POL_PUBLIC
 
 ERRORS = {"QMSError": QMSError, "ValidationError": ValidationError, "PermissionDenied": PermissionDenied,
           "AttemptClosed": AttemptClosed}
@@ -155,10 +155,10 @@ class _Proxy:
             raise AttributeError("%s is not available in server mode." % full)
 
         def call(*args, **kwargs):
-            if policy in (A, F):
+            if policy in (POL_ACTOR, POL_FILE):
                 args = args[1:]  # the server injects the authenticated user
             result = self.client.call(full, args, kwargs)
-            if policy == F and isinstance(result, dict) and "name" in result:
+            if policy == POL_FILE and isinstance(result, dict) and "name" in result:
                 os.makedirs(CFG.export_dir, exist_ok=True)
                 path = os.path.join(CFG.export_dir, os.path.basename(result["name"]))
                 with open(path, "wb") as fh:
