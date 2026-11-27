@@ -1,0 +1,40 @@
+CS101 Midterm Examination - Python Fundamentals
+Instructions: Answer all questions. The marks of each question are shown in brackets.
+
+Section A: Multiple Choice
+1. Which keyword defines a function in Python? (1 mark)
+A) func
+B) def
+C) define
+D) lambda
+2. What is the output of print(type(3.0))? (1 mark)
+A) <class 'int'>
+B) <class 'float'>
+C) <class 'str'>
+D) <class 'double'>
+3. Which data type is immutable? (1 mark)
+A) list
+B) dict
+C) tuple
+D) set
+4. What does len([1, 2, 3]) return? (1 mark)
+A) 2
+B) 3
+C) 4
+D) 6
+5. Which operator performs floor division? (1 mark)
+A) /
+B) //
+C) %
+D) **
+6. Which statement exits a loop immediately? (1 mark)
+A) stop
+B) exit
+C) break
+D) pass
+Section B: True or False
+7. A Python list can contain items of different types. (True/False) (1 mark)
+8. A tuple can be modified after it is created. (True/False) (1 mark)
+Section C: Short answer and essay
+9. The built-in function that converts the string "42" to an integer is ________. (2 marks)
+10. Explain the difference between a list and a tuple and give one use case for each. (4 marks)

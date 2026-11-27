@@ -40,7 +40,9 @@ def _compile():
             continue
         parts = re.split(r"(%(?:\.\d+)?[sdf])", key)
         pattern = "".join("(.+?)" if re.match(r"%(?:\.\d+)?[sdf]$", p) else re.escape(p) for p in parts)
-        _TEMPLATES.append((re.compile("^" + pattern + "$", re.S), value))
+        _TEMPLATES.append((re.compile("^" + pattern + "$", re.S), value, len(re.sub(r"%(?:\.\d+)?[sdf]", "", key))))
+    # most specific first: "QUESTION %d OF %d" must win over "QUESTION %d"
+    _TEMPLATES.sort(key=lambda t: -t[2])
 
 
 def tr(text, lang=None):
@@ -61,10 +63,10 @@ def tr(text, lang=None):
         if any(ch.isascii() and ch.isalpha() for ch in text):
             if _TEMPLATES is None:
                 _compile()
-            for pattern, value in _TEMPLATES:
+            for pattern, value, _size in _TEMPLATES:
                 m = pattern.match(text)
                 if m:
-                    vals = [tr(g) for g in m.groups()]
+                    vals = [tr(g, lang) for g in m.groups()]
                     try:
                         result = re.sub(r"%(?:\.\d+)?[sdf]", lambda _m, it=iter(vals): next(it), value)
                     except StopIteration:
@@ -72,7 +74,7 @@ def tr(text, lang=None):
                     break
             else:
                 if "\n" in text:  # translate multi-line messages line by line
-                    result = "\n".join(tr(line) for line in text.split("\n"))
+                    result = "\n".join(tr(line, lang) for line in text.split("\n"))
                 elif text.startswith("- ") and text[2:] in AR:
                     result = "- " + AR[text[2:]]
     if len(_CACHE) < 20000:

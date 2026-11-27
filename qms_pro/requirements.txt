@@ -1,0 +1,26 @@
+# QMS PRO - Python 3.9+ (Tkinter is part of the standard installers for Windows / macOS)
+# Core desktop app needs NO third-party package. These add the full feature set:
+
+# PDF import (selectable text)              - required for PDF upload
+pymupdf>=1.23
+pdfplumber>=0.10        # fallback extractor
+pypdf>=3.0              # second fallback
+# Local OCR for scanned PDFs (also install the Tesseract program + Arabic data, see README)
+pytesseract>=0.3.10
+Pillow>=10.0
+# Arabic text shaping for Tk on Linux and for PDF reports
+arabic-reshaper>=3.0
+python-bidi>=0.4.2
+# Reports
+reportlab>=4.0
+openpyxl>=3.1
+# Central multi-device server
+fastapi>=0.110
+uvicorn>=0.27
+psycopg[binary]>=3.1    # PostgreSQL driver
+# Optional Microsoft Entra ID sign-in (experimental)
+msal>=1.24
+PyJWT[crypto]>=2.8
+# Tests
+pytest>=7.4
+httpx>=0.25             # FastAPI TestClient

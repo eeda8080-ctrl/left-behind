@@ -14,6 +14,13 @@ from tkinter import font as tkfont
 from .core import APP_NAME, ValidationError, validate_password, generate_password
 from .i18n import T, tr, D, is_rtl, shape
 
+
+
+def TF(template, *args):
+    """Format first, then translate + shape (shaping a template would scramble its %s markers)."""
+    return T(template % args)
+
+
 USER_PREF_DEFAULTS = {"toast_success": "1", "toast_info": "1", "toast_duration": "3.5"}
 BASE_COLORS = {
     "bg": "#0B1120", "bg2": "#111C30", "card": "#17243A", "primary": "#3B82F6", "purple": "#8B5CF6",

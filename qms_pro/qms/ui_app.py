@@ -23,7 +23,7 @@ from .i18n import T, tr, D, is_rtl, shape, has_arabic, set_language
 from .msauth import MicrosoftConfig, interactive_token
 from .ui_kit import (C, F, Fonts, Motion, Loop, apply_palette, blend, bg_of, status_color, grade_color, round_rect,
                      label, Button, Card, Badge, Field, TextArea, combo, Toggle, ScrollFrame, Table, ProgressBar,
-                     Spinner, ParticleField, StatCard, BarChart, Ring, Confetti, ToastManager, Modal,
+                     Spinner, ParticleField, StatCard, BarChart, Ring, Confetti, ToastManager, Modal, TF,
                      confirm, alert, prompt, prompt_new_password, Form, USER_PREF_DEFAULTS, PALETTES)
 
 
@@ -215,7 +215,7 @@ class Shell(tk.Frame):
         logo.create_text(70, 31, text="QMS PRO", anchor="w", fill=C["text"], font=F(18, "bold"))
         logo.create_text(70, 52, text=T(ROLE_LABELS[user["role"]]).upper(), anchor="w", fill=C["cyan"],
                          font=F(10, "bold"))
-        tk.Label(side, text="NAVIGATION", font=F(10, "bold"), fg=blend(C["muted"], C["bg2"], 0.35),
+        tk.Label(side, text=T("NAVIGATION"), font=F(10, "bold"), fg=blend(C["muted"], C["bg2"], 0.35),
                  bg=C["bg2"], anchor=D.W).pack(fill="x", padx=22, pady=(6, 6))
         self.nav_box = tk.Frame(side, bg=C["bg2"])
         self.nav_box.pack(fill="x")
@@ -485,7 +485,7 @@ class AdminOverviewPage(Page):
         sf = ScrollFrame(self, bg=C["bg"])
         sf.pack(fill="both", expand=True)
         root = sf.inner
-        hero = HeroBanner(root, T("Welcome back, %s") % shape(self.user["full_name"]),
+        hero = HeroBanner(root, TF("Welcome back, %s", self.user["full_name"]),
                           "Full oversight of students, instructors, examinations and grades.")
         hero.pack(fill="x", pady=(0, 16))
         s = self.svc.stats.admin(self.user)
@@ -584,7 +584,7 @@ class InstructorOverviewPage(Page):
         sf.pack(fill="both", expand=True)
         root = sf.inner
         title = self.user.get("title") or ""
-        HeroBanner(root, T("Welcome, %s") % shape(("%s %s" % (title, self.user["full_name"])).strip()),
+        HeroBanner(root, TF("Welcome, %s", ("%s %s" % (title, self.user["full_name"])).strip()),
                    "Import, verify, publish and grade your examinations.").pack(fill="x", pady=(0, 16))
         s = self.svc.stats.instructor(self.user)
         stat_grid(root, [
@@ -850,8 +850,8 @@ class InstructorDetailDialog(Modal):
         nb = ttk.Notebook(self.body, style="QMS.TNotebook")
         nb.pack(fill="both", expand=True)
         f1, f2 = tk.Frame(nb, bg=C["bg2"]), tk.Frame(nb, bg=C["bg2"])
-        nb.add(f1, text="Examinations created")
-        nb.add(f2, text="Activity")
+        nb.add(f1, text=T("Examinations created"))
+        nb.add(f2, text=T("Activity"))
         t = Table(f1, [("id", "ID", 50, "center"), ("title", "Title", 240), ("course_code", "Course", 80),
                        ("eff_status", "Status", 90, "w", lambda v, r: STATUS_LABELS[v]),
                        ("question_count", "Questions", 80, "center"), ("submission_count", "Submissions", 90, "center"),
@@ -1147,7 +1147,7 @@ class GradingDialog(Modal):
         self.tabs = [tk.Frame(self.nb, bg=C["bg2"]) for _ in range(5)]
         for fr, name in zip(self.tabs, ("Answers & Partial Marks", "Overall Score", "Feedback & Release",
                                         "Adjustment History", "Integrity Log")):
-            self.nb.add(fr, text=name)
+            self.nb.add(fr, text=T(name))
         self.add_button("Close", self.close, "primary")
         self.add_button("Export Result (TXT)", self.export, "secondary", side=D.L)
         self.render()
@@ -1272,11 +1272,11 @@ class GradingDialog(Modal):
             if v < 0 or v > total:
                 raise ValueError
             pct = v / total * 100
-            self.score_preview.configure(text="→ %s  •  grade %s" % (fmt_pct(round(pct, 2)),
+            self.score_preview.configure(text=TF("→ %s  •  grade %s", fmt_pct(round(pct, 2)),
                                                                               letter_grade(pct)),
                                          fg=grade_color(letter_grade(pct)))
         except ValueError:
-            self.score_preview.configure(text="Enter a number between 0 and %s" % fmt_num(self.r["total_marks"]),
+            self.score_preview.configure(text=TF("Enter a number between 0 and %s", fmt_num(self.r["total_marks"])),
                                          fg=C["danger"])
 
     def _tab_feedback(self):
@@ -1442,8 +1442,8 @@ class SubmissionsPage(Page):
             if self.exam_id() in (None, e["id"]):
                 running += e["in_progress_count"]
         pending = sum(1 for r in rows if r["grading_status"] == "auto")
-        self.info.configure(text="%d submission(s)  •  %d pending review  •  %d attempt(s) in progress "
-                                 "right now" % (len(rows), pending, running))
+        self.info.configure(text=T("%d submission(s)  •  %d pending review  •  %d attempt(s) in progress "
+                                 "right now" % (len(rows), pending, running)))
 
     def grade(self):
         row = self.need(self.table, "a submission")
@@ -1495,8 +1495,8 @@ class ResultsPage(Page):
         nb = ttk.Notebook(self, style="QMS.TNotebook")
         nb.pack(fill="both", expand=True)
         t1, t2 = tk.Frame(nb, bg=C["bg"]), tk.Frame(nb, bg=C["bg"])
-        nb.add(t1, text="Results")
-        nb.add(t2, text="Grade Adjustment History")
+        nb.add(t1, text=T("Results"))
+        nb.add(t2, text=T("Grade Adjustment History"))
         cols = SUBMISSION_COLUMNS[:7] + SUBMISSION_COLUMNS[8:] + [
             ("released", "Released", 70, "center", fmt_bool)]
         self.table = Table(t1, cols, height=12, on_open=lambda r: self.grade(), empty="No results found.")
@@ -1694,7 +1694,7 @@ class LogsPage(Page):
             self.table.set_rows(rows, tags=lambda r: "danger" if "FAILED" in r["action"] or "BLOCKED" in r["action"]
                                 else ("warning" if r["action"] in ("FOCUS_LOST", "CLOCK_ANOMALY", "GRADE_ADJUSTED",
                                                                    "ACCOUNT_DEACTIVATED") else None))
-            self.count.configure(text="Showing %d most recent matching entries" % len(rows))
+            self.count.configure(text=TF("Showing %d most recent matching entries", len(rows)))
 
     def export(self):
         path = self.run(self.svc.reports.activity_logs_filtered, self.user, self.search.field.get().strip(),
@@ -1771,7 +1771,7 @@ class PasswordCard(Card):
         names = ["Very weak", "Weak", "Fair", "Good", "Strong", "Excellent"]
         cols = [C["danger"], C["danger"], C["warning"], C["warning"], C["success"], C["success"]]
         self.meter.set(score / 5.0, color=cols[score])
-        self.meter_lbl.configure(text="Password strength: %s" % names[score], fg=cols[score])
+        self.meter_lbl.configure(text=TF("Password strength: %s", tr(names[score])), fg=cols[score])
 
     def save(self):
         v = self.form.values()
@@ -1857,7 +1857,7 @@ class SettingsPage(Page):
         facts = [("Application", data["app"]), ("Database", data["database"]),
                  ("Schema version", str(data["schema"])),
                  ("Database size", "%.1f KB" % data["size_kb"] if data["size_kb"] else "-"),
-                 ("Connection", T("University server: %s") % self.app.server_url if self.app.remote
+                 ("Connection", TF("University server: %s", self.app.server_url) if self.app.remote
                   else T("Local database on this computer")),
                  ("Local OCR", data["ocr"]["message"]), ("Microsoft sign-in", data["microsoft"]["message"]),
                  ("Environment", "DEMO" if data["demo"] else "Production"),
@@ -2003,7 +2003,7 @@ class ExamCard(tk.Frame):
         top.pack(fill="x")
         Badge(top, exam["category"], C["purple"]).pack(side=D.L)
         if exam.get("form_label"):
-            Badge(top, T("Form %s") % exam["form_label"], C["cyan"]).pack(side=D.L, padx=6)
+            Badge(top, TF("Form %s", exam["form_label"]), C["cyan"]).pack(side=D.L, padx=6)
         st = exam["eff_status"]
         Badge(top, "In progress" if exam["running_attempt"] else STATUS_LABELS[st],
               C["warning"] if exam["running_attempt"] else status_color(st)).pack(side=D.R)
@@ -2425,7 +2425,7 @@ class ExamWindow(tk.Toplevel):
         label(left, "%s  •  %s" % (v["course_code"], v["course_name"]), 12, "bold", C["cyan"]).pack(anchor=D.W)
         label(left, v["title"], 20, "bold").pack(anchor=D.W)
         label(left, T("Candidate: %s  •  attempt %d" % (v["student_name"], v["attempt_number"])) +
-              ("   •   " + T("Form %s") % v["form_label"] if v.get("form_label") else ""), 12,
+              ("   •   " + TF("Form %s", v["form_label"]) if v.get("form_label") else ""), 12,
               color=C["muted"]).pack(anchor=D.W)
         right = tk.Frame(head, bg=C["bg2"])
         right.pack(side=D.R, padx=24, pady=8)
@@ -2436,8 +2436,7 @@ class ExamWindow(tk.Toplevel):
         label(tbox, "TIME REMAINING", 10, "bold", C["muted"]).pack(anchor=D.E)
         self.time_lbl = label(tbox, "--:--", 26, "bold")
         self.time_lbl.pack(anchor=D.E)
-        self.deadline_lbl = label(tbox, T("Ends at %s") % (now_dt() + timedelta(seconds=self.rem_anchor)).strftime(
-            "%H:%M:%S"), 11, color=C["muted"])
+        self.deadline_lbl = label(tbox, TF("Ends at %s", (now_dt() + timedelta(seconds=self.rem_anchor)).strftime("%H:%M:%S")), 11, color=C["muted"])
         self.deadline_lbl.pack(anchor=D.E)
         mid = tk.Frame(head, bg=C["bg2"])
         mid.pack(side=D.R, padx=30)
@@ -2650,7 +2649,7 @@ class ExamWindow(tk.Toplevel):
             self._refresh_nav()
 
     def _save(self, item, option):
-        self.saved_lbl.configure(text="Saving...", fg=C["muted"])
+        self.saved_lbl.configure(text=T("Saving..."), fg=C["muted"])
         try:
             self.svc.attempts.save_answer(self.student, self.attempt_id, item["position"], option)
         except AttemptClosed as exc:
@@ -2663,7 +2662,7 @@ class ExamWindow(tk.Toplevel):
             log.exception("Saving an answer failed")
             self.toasts.show("Your answer could not be saved. Please try again.", "error")
             return False
-        self.saved_lbl.configure(text="✔ Answer saved at %s" % now_dt().strftime("%H:%M:%S"),
+        self.saved_lbl.configure(text=TF("✔ Answer saved at %s", now_dt().strftime("%H:%M:%S")),
                                  fg=C["success"])
         return True
 
@@ -2755,7 +2754,7 @@ class ExamWindow(tk.Toplevel):
 
     def show_banner(self, text, color):
         self.banner.configure(bg=color)
-        self.banner_lbl.configure(text=text, bg=color, fg="#0B1120" if color == C["warning"] else "#FFFFFF")
+        self.banner_lbl.configure(text=T(text), bg=color, fg="#0B1120" if color == C["warning"] else "#FFFFFF")
         self.banner.pack(fill="x", after=self.head_sep)
         state = {"n": 0}
 
@@ -2828,10 +2827,10 @@ class ExamWindow(tk.Toplevel):
 
     def _update_focus_label(self, flash=False):
         if not self.view["focus_monitoring"]:
-            self.focus_lbl.configure(text="Focus monitoring off", fg=C["muted"])
+            self.focus_lbl.configure(text=T("Focus monitoring off"), fg=C["muted"])
             return
         col = C["warning"] if self.focus_count else C["success"]
-        self.focus_lbl.configure(text="◉ Focus warnings: %d" % self.focus_count, fg=col)
+        self.focus_lbl.configure(text=TF("◉ Focus warnings: %d", self.focus_count), fg=col)
 
     # -------------------------------------------------------------- submit / leave
     def request_submit(self):
@@ -2988,7 +2987,7 @@ class ExamBuilderPage(Page):
                 q["marks"] = q.pop("link_marks")
                 self.links.append(q)
             self.assigned = set(self.svc.exams.assignments(self.user, exam_id))
-            self.page_title = T("Edit Examination - %s") % shape(self.exam["title"])
+            self.page_title = TF("Edit Examination - %s", self.exam["title"])
         else:
             self.page_title = "Create Examination"
             if preset.get("question_ids"):
@@ -3477,7 +3476,7 @@ class ExamBuilderPage(Page):
             len(self.links), fmt_num(self._question_sum()))) + (
             "" if not unverified else " - " + T("Correct answer not configured."))))
         end = parse_ts(data["end_at"])
-        checks.append((not end or end > now_dt(), T("Availability: %s") % T(fmt_window(None, data))))
+        checks.append((not end or end > now_dt(), TF("Availability: %s", tr(fmt_window(None, data)))))
         checks.append((self.assign_all.get() or bool(self.assigned), T("Audience: all enrolled students")
                        if self.assign_all.get() else T("Audience: %d selected student(s)" % len(self.assigned))))
         server_problems = []
@@ -3974,7 +3973,7 @@ class QuestionEditor(tk.Frame):
         if q.get("source_answer"):
             row = tk.Frame(box, bg=bg_of(box))
             row.pack(fill="x", padx=10, pady=4)
-            label(row, T("The source states: %s") % shape(q["source_answer"]), 11, color=C["text"]).pack(side=D.L)
+            label(row, TF("The source states: %s", q["source_answer"]), 11, color=C["text"]).pack(side=D.L)
             Button(row, "Select it (you must still verify)", self._use_source, kind="ghost", font=F(11, "bold"),
                    height=28).pack(side=D.R)
         if q.get("raw_text"):
@@ -4021,8 +4020,8 @@ class QuestionEditor(tk.Frame):
         qtype = self.form.get("question_type")
         bg = bg_of(self)
         if qtype in ("mcq", "mcq_multi", "tf"):
-            label(self.area, "Answer options - click the marker to select the CORRECT answer%s" % (
-                "s" if qtype == "mcq_multi" else ""), 12, "bold", C["muted"]).pack(anchor=D.W, pady=(4, 4))
+            label(self.area, "Answer options - click the markers to select ALL correct answers" if qtype == "mcq_multi"
+                  else "Answer options - click the marker to select the CORRECT answer", 12, "bold", C["muted"]).pack(anchor=D.W, pady=(4, 4))
             self.option_fields = []
             for i, o in enumerate(self.options):
                 row = tk.Frame(self.area, bg=bg)
@@ -4178,7 +4177,7 @@ class QuestionPreviewDialog(Modal):
             if ok:
                 label(box, "✔ Correct", 12, "bold", C["success"]).pack(side=D.R, padx=12)
         if show_answer and q.get("question_type") == "short":
-            label(self.body, T("Accepted answers: %s") % " | ".join(q.get("accepted_answers") or ["-"]), 13,
+            label(self.body, TF("Accepted answers: %s", " | ".join(q.get("accepted_answers") or ["-"])), 13,
                   color=C["success"], bg=C["bg2"]).pack(anchor=D.W)
         if q.get("key_problems"):
             label(self.body, "✖ " + T(q["key_problems"][0]), 13, "bold", C["danger"], bg=C["bg2"]).pack(anchor=D.W)
@@ -4328,8 +4327,8 @@ def render_exam_preview(parent, exam, questions, show_key=False):
             label(row, chr(65 + j), 12, "bold", C["success"] if ok else C["muted"]).pack(side=D.L, padx=(12, 10), pady=7)
             label(row, o["option_text"], 13, wraplength=620).pack(side=D.L)
         if q["question_type"] == "short":
-            label(card.body, T("Accepted answers: %s") % (" | ".join(q.get("accepted_answers") or [])
-                                                         if show_key else "•••"), 12,
+            label(card.body, TF("Accepted answers: %s", (" | ".join(q.get("accepted_answers") or [])
+                                                         if show_key else "•••")), 12,
                   color=C["success"] if show_key else C["muted"]).pack(anchor=D.W)
         if q["question_type"] == "essay":
             label(card.body, "Written answer box - graded manually", 12, color=C["muted"]).pack(anchor=D.W)
@@ -4370,7 +4369,7 @@ class CourseMembersDialog(Modal):
         self.page, self.svc, self.user, self.cid = page, page.svc, page.user, course_id
         c = self.svc.courses.get(self.user, course_id)
         super().__init__(page, "%s - %s" % (c["code"], c["name"]), width=920, height=640,
-                         subtitle=T("Instructors: %s") % (shape(c["instructors"]) or "-"))
+                         subtitle=TF("Instructors: %s", c["instructors"] or "-"))
         admin = self.user["role"] == "admin"
         bar = tk.Frame(self.body, bg=C["bg2"])
         bar.pack(fill="x", pady=(0, 8))
@@ -4430,7 +4429,7 @@ class CourseMembersDialog(Modal):
                 return
             msg = T("%d enrolled, %d matched." % (res["added"], res["matched"]))
             if res["missing"]:
-                msg += "\n" + T("Not found: %s") % ", ".join(res["missing"][:15])
+                msg += "\n" + tr("Not found: %s" % ", ".join(res["missing"][:15]))
             alert(self, "Enrollment", msg, "warning" if res["missing"] else "success")
             self.refresh()
 
@@ -4520,7 +4519,7 @@ class StudentCoursesPage(Page):
             card.grid(row=i // 2, column=(1 - i % 2) if is_rtl() else i % 2, sticky="nsew", padx=6, pady=6)
             label(card.body, c["code"], 12, "bold", C["cyan"]).pack(anchor=D.W)
             label(card.body, c["name"], 17, "bold", wraplength=420).pack(anchor=D.W)
-            label(card.body, T("Instructors: %s") % (shape(c["instructors"]) or "-"), 12,
+            label(card.body, TF("Instructors: %s", c["instructors"] or "-"), 12,
                   color=C["muted"]).pack(anchor=D.W, pady=(6, 0))
             label(card.body, T("%d examination(s)  •  %s" % (c["exam_count"], c["semester"] or "")), 12,
                   color=C["muted"]).pack(anchor=D.W)
@@ -4734,7 +4733,7 @@ class ReviewPage(Page):
                            C["purple"])):
             Badge(self.info, text, col).pack(side=D.L, padx=(0, 6))
         if b["warnings"]:
-            Button(self.info, T("%d warning(s)") % len(b["warnings"]), self.warnings, kind="warning",
+            Button(self.info, TF("%d warning(s)", len(b["warnings"])), self.warnings, kind="warning",
                    font=F(11, "bold"), height=28).pack(side=D.R)
         self.list.set_rows(b["questions"], tags=question_tag)
         rows = b["questions"]
@@ -5123,7 +5122,7 @@ class StudentImportDialog(Modal):
             w.writerow(["username", "full_name", "initial_password"])
             for r in self.created:
                 w.writerow([r["username"], r["full_name"], r["password"]])
-        self.toasts.show(T("Saved %s - store it securely and delete it after distribution.") % os.path.basename(path),
+        self.toasts.show(TF("Saved %s - store it securely and delete it after distribution.", os.path.basename(path)),
                          "success")
 
 
@@ -5186,7 +5185,7 @@ def answer_card(parent, a, staff=False, marks_widget_factory=None):
         box.pack(fill="x", pady=(2, 4))
         label(box, a["text_answer"] or T("(not answered)"), 13, wraplength=740).pack(anchor=D.W, padx=10, pady=8)
         if a.get("accepted"):
-            label(body, T("Accepted answers: %s") % " | ".join(a["accepted"]), 12, color=C["success"]).pack(anchor=D.W)
+            label(body, TF("Accepted answers: %s", " | ".join(a["accepted"])), 12, color=C["success"]).pack(anchor=D.W)
     if staff and a["type"] == "essay":
         for key, title in (("model_answer", "Model answer"), ("rubric", "Rubric")):
             if a.get(key):
@@ -5202,7 +5201,7 @@ def answer_card(parent, a, staff=False, marks_widget_factory=None):
     if marks_widget_factory:
         marks_widget_factory(foot, a)
     elif "awarded_marks" in a:
-        text = T("Marks: pending / %s") % fmt_num(a["max_marks"]) if pending else \
+        text = TF("Marks: pending / %s", fmt_num(a["max_marks"])) if pending else \
             T("Marks: %s / %s" % (fmt_num(a["awarded_marks"]), fmt_num(a["max_marks"])))
         label(foot, text, 12, "bold", C["cyan"]).pack(side=D.L)
     return card
@@ -5359,7 +5358,7 @@ class ReportsPage(Page):
     def _save(self, fn):
         path = self.run(fn)
         if isinstance(path, str):
-            self.app.toast(T("Saved %s") % os.path.basename(path), "success", "Report exported")
+            self.app.toast(TF("Saved %s", os.path.basename(path)), "success", "Report exported")
             self.refresh_files()
 
     def refresh_files(self):
@@ -5378,12 +5377,12 @@ class ReportsPage(Page):
     def open_folder(self):
         os.makedirs(CFG.export_dir, exist_ok=True)
         if not open_path(CFG.export_dir):
-            alert(self, "Exports folder", T("Your reports are saved in:\n%s") % CFG.export_dir)
+            alert(self, "Exports folder", tr("Your reports are saved in:\n%s" % CFG.export_dir))
 
     def open_file(self):
         row = self.need(self.recent, "a file")
         if row and not open_path(row["path"]):
-            alert(self, "Open file", T("The file is saved at:\n%s") % row["path"])
+            alert(self, "Open file", tr("The file is saved at:\n%s" % row["path"]))
 
 
 # =============================================================================
@@ -5614,6 +5613,10 @@ class QMSApp(tk.Tk):
 
     def login_success(self, user):
         self.user = user
+        try:  # the language chosen on the login screen becomes the account preference
+            self.svc.settings.set_user(user, "language", self.client_cfg.get("language") or "en")
+        except QMSError:
+            pass
         self.apply_preferences(rebuild=False)
         self.switch(lambda: Shell(self, user, navigation_for(user["role"])))
         self.toast("Signed in as %s (%s)." % (user["full_name"], ROLE_LABELS[user["role"]]), "success",
