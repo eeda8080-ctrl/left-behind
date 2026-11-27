@@ -1,0 +1,6 @@
+# Created automatically at runtime
+qms.db
+qms.db-journal
+qms.log
+exports/
+__pycache__/
