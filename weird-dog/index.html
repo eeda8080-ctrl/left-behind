@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Weirdest Walking Dog</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #fff;
+    color: #111;
+    overflow: hidden;
+    font-family: "Comic Sans MS", "Comic Neue", "Chalkboard SE", "Marker Felt", cursive, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  #app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+  }
+  #stageWrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  #stage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #dog { cursor: pointer; }
+
+  #hud {
+    position: absolute;
+    top: 10px;
+    left: 14px;
+    pointer-events: none;
+    line-height: 1.3;
+    max-width: 60%;
+  }
+  #hud h1 {
+    margin: 0 0 2px;
+    font-size: clamp(16px, 2.6vw, 28px);
+    transform: rotate(-1.5deg);
+    transform-origin: left center;
+  }
+  #hud .line { font-size: clamp(12px, 1.7vw, 16px); }
+  #hud .hint { font-size: clamp(11px, 1.4vw, 14px); opacity: .6; margin-top: 2px; }
+
+  #callout {
+    position: absolute;
+    left: 50%;
+    top: 16%;
+    max-width: 92vw;
+    text-align: center;
+    font-size: clamp(22px, 5vw, 54px);
+    font-weight: bold;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-3deg) scale(0);
+  }
+  #callout.pop { animation: pop 1.9s ease-out forwards; }
+  @keyframes pop {
+    0%   { opacity: 1; transform: translate(-50%, -50%) rotate(-3deg) scale(0); }
+    12%  { opacity: 1; transform: translate(-50%, -50%) rotate(3deg)  scale(1.25); }
+    22%  { opacity: 1; transform: translate(-50%, -50%) rotate(-2deg) scale(1); }
+    80%  { opacity: 1; transform: translate(-50%, -50%) rotate(-2deg) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -60%) rotate(-2deg) scale(.95); }
+  }
+
+  #controls {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px 10px;
+    padding: 8px 10px calc(12px + env(safe-area-inset-bottom));
+  }
+  button {
+    font: inherit;
+    font-size: clamp(14px, 2.1vw, 18px);
+    font-weight: bold;
+    color: #111;
+    background: #fff;
+    border: 3px solid #111;
+    border-radius: 14px 10px 16px 9px / 10px 16px 9px 14px;
+    padding: 9px 14px;
+    min-height: 44px;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 #111;
+    touch-action: manipulation;
+    transition: transform .08s;
+  }
+  button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #111; }
+  button:focus { outline: none; }
+  button:focus-visible { outline: 3px dashed #111; outline-offset: 3px; }
+  #weirder {
+    font-size: clamp(16px, 2.5vw, 22px);
+    padding: 10px 18px;
+    transform: rotate(-2deg);
+    border-width: 4px;
+  }
+  #weirder:active { transform: rotate(-2deg) translate(2px, 2px); }
+  .arrow { min-width: 52px; }
+
+  @media (max-width: 560px) {
+    #controls { gap: 6px; padding-top: 6px; }
+    button { padding: 8px 10px; }
+    #hud { max-width: 92%; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stageWrap">
+    <svg id="stage" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800" preserveAspectRatio="xMidYMax meet" aria-label="A very weird cartoon dog walking on two legs">
+      <defs>
+        <!-- wobbly "hand-drawn" line boil -->
+        <filter id="sketch" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1200" height="1000">
+          <feTurbulence id="turb" type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" result="noise"/>
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+      </defs>
+      <g id="scene" filter="url(#sketch)">
+        <g id="sky"></g>
+        <path id="groundLine" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <g id="deco"></g>
+        <ellipse id="shadow" fill="#111" fill-opacity="0.08"/>
+        <g id="dog"></g>
+        <g id="dust"></g>
+        <g id="bubble" opacity="0">
+          <path id="bubblePath" fill="#fff" stroke="#111" stroke-width="4" stroke-linejoin="round"/>
+          <text id="bubbleText" font-size="28" font-weight="bold" fill="#111"
+                font-family='"Comic Sans MS","Comic Neue","Chalkboard SE","Marker Felt",cursive,sans-serif'></text>
+        </g>
+      </g>
+    </svg>
+
+    <div id="hud">
+      <h1>THE WEIRDEST WALKING DOG</h1>
+      <div class="line">Walk style: <b id="styleName">Proud Stroll</b></div>
+      <div class="line">Weirdness: <b id="weirdLevel">0</b> &mdash; <span id="weirdCaption">normal dog (allegedly)</span></div>
+      <div class="hint">SPACE start/stop &middot; &larr; &rarr; walk &middot; tap the dog</div>
+    </div>
+    <div id="callout"></div>
+  </div>
+
+  <div id="controls">
+    <button id="btnLeft" class="arrow" aria-label="Walk left">&#9664;</button>
+    <button id="btnToggle">&#9654; START</button>
+    <button id="btnRight" class="arrow" aria-label="Walk right">&#9654;</button>
+    <button id="weirder">MAKE HIM WEIRDER</button>
+    <button id="btnStyle">NEW WALK</button>
+    <button id="btnReset">RESET</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------------------------------------------------------------
+     Basic helpers
+  --------------------------------------------------------------- */
+  const NS = 'http://www.w3.org/2000/svg';
+  const H = 800;          // viewBox height (fixed)
+  const GROUND = 740;     // y of the ground line
+  const OL = 5;           // outline thickness (each side)
+  const DEG = Math.PI / 180;
+  const TAU = Math.PI * 2;
+  let W = 1000;           // viewBox width (changes with screen shape)
+
+  const $ = id => document.getElementById(id);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const f1 = v => Math.round(v * 10) / 10;
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const mod = (a, n) => ((a % n) + n) % n;
+
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  // A "tube" = thick black stroke under a slightly thinner white stroke.
+  // Same path in both -> a cartoon outlined noodle.
+  function tube(outParent, fillParent, w, fillColor = '#fff') {
+    const common = { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+    const o = el('path', Object.assign({ stroke: '#111', 'stroke-width': w + OL * 2 }, common), outParent);
+    const f = el('path', Object.assign({ stroke: fillColor, 'stroke-width': w }, common), fillParent);
+    return {
+      set(d) { o.setAttribute('d', d); f.setAttribute('d', d); },
+      width(nw) { o.setAttribute('stroke-width', nw + OL * 2); f.setAttribute('stroke-width', nw); }
+    };
+  }
+
+  // A filled shape with an outline, split into outline layer + fill layer.
+  function blob(outParent, fillParent, tag, attrs, fillColor = '#fff') {
+    const o = el(tag, Object.assign({ fill: '#111', stroke: '#111', 'stroke-width': OL * 2, 'stroke-linejoin': 'round' }, attrs), outParent);
+    const f = el(tag, Object.assign({ fill: fillColor }, attrs), fillParent);
+    return {
+      set(a) { for (const k in a) { o.setAttribute(k, a[k]); f.setAttribute(k, a[k]); } }
+    };
+  }
+
+  // Damped spring: s = {x, v}
+  function spring(s, target, k, c, dt) {
+    s.v += (k * (target - s.x) - c * s.v) * dt;
+    s.x += s.v * dt;
+  }
+
+  // Rotate a vector (SVG coords, clockwise positive)
+  function rot(x, y, a) {
+    const c = Math.cos(a), s = Math.sin(a);
+    return { x: x * c - y * s, y: x * s + y * c };
+  }
+
+  // Two-bone inverse kinematics (hip -> knee -> ankle)
+  function ik(hx, hy, tx, ty, a, b, kneeSign) {
+    const dx = tx - hx, dy = ty - hy;
+    const d = Math.hypot(dx, dy) || 0.001;
+    const dc = clamp(d, Math.abs(a - b) + 1, a + b - 0.5);
+    const th = Math.atan2(dy, dx);
+    const cosA = clamp((a * a + dc * dc - b * b) / (2 * a * dc), -1, 1);
+    const ka = th - Math.acos(cosA) * kneeSign;
+    return {
+      kx: hx + a * Math.cos(ka), ky: hy + a * Math.sin(ka),
+      ex: hx + dx / d * dc,      ey: hy + dy / d * dc
+    };
+  }
+
+  function quadPt(p0, p1, p2, t) {
+    const u = 1 - t;
+    return { x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x, y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y };
+  }
+
+  /* ---------------------------------------------------------------
+     Character proportions (MAKE HIM WEIRDER changes these)
+  --------------------------------------------------------------- */
+  const DEFAULT_PROPS = {
+    thigh: 118, shin: 112, legW: 26,
+    bodyLen: 270, bodyW: 96, belly: 16,
+    neckLen: 150, neckW: 32,
+    headScale: 1, snout: 1,
+    eyeA: 34, eyeB: 26, earLen: 72,
+    armLen: 1,
+    tailSegs: 16, tailSeg: 13, tailW: 12,
+    thirdEye: false, brows: false, mustache: false,
+    spots: []
+  };
+  let props = JSON.parse(JSON.stringify(DEFAULT_PROPS));
+
+  /* ---------------------------------------------------------------
+     Walking styles
+     freq: steps cycles / second      stride: foot travel
+     lift: foot lift height           bounce: hip bounce
+     sway: rocking (deg)              lean: body lean (deg)
+     knee: 1 = human knees, -1 = backwards knees
+     arm*: tiny arm angles (deg, 0 = down, 90 = forward, 180 = up)
+     moon: 1 normal, -1 moonwalk (walks forward, slides backward)
+  --------------------------------------------------------------- */
+  const BASE_STYLE = {
+    freq: 1.3, stride: 150, lift: 45, duty: 0.5, offset: 0.5,
+    bounce: 14, bMul: 2, bPh: 0, sway: 6, lean: 5, crouch: 0.9, knee: 1,
+    armBase: 35, armSwing: 35, neckBase: 18, headTilt: 0, headBob: 6,
+    tailWag: 22, tailFreq: 2.2, moon: 1
+  };
+  const STYLES = [
+    { name: 'Proud Stroll' },
+    { name: 'Disco Strut', freq: 1.6, stride: 120, lift: 85, bounce: 24, sway: 16, lean: -6, crouch: 0.88,
+      armBase: 150, armSwing: 45, neckBase: 4, headTilt: -10, headBob: 16, tailWag: 50, tailFreq: 3.2 },
+    { name: 'Sneaky Tiptoe', freq: 1.05, stride: 110, lift: 95, bounce: 6, sway: 4, lean: 24, crouch: 0.76,
+      armBase: 100, armSwing: 8, neckBase: 46, headTilt: 12, headBob: 3, tailWag: 6, tailFreq: 1 },
+    { name: 'Moonwalk', freq: 1.25, stride: 140, lift: 22, bounce: 8, sway: 5, lean: -8, crouch: 0.9,
+      armBase: 20, armSwing: 25, neckBase: 8, headTilt: -6, headBob: 8, tailWag: 30, tailFreq: 2, moon: -1 },
+    { name: 'Kangaroo Hop', freq: 1.5, stride: 170, lift: 60, offset: 0, bounce: 70, bMul: 1, bPh: 0.25, sway: 10,
+      lean: 12, crouch: 0.86, armBase: 85, armSwing: 15, neckBase: 22, headTilt: 4, headBob: 14, tailWag: 20, tailFreq: 1.5 },
+    { name: 'Panic Sprint', freq: 3.0, stride: 150, lift: 55, bounce: 16, sway: 9, lean: 24, crouch: 0.88,
+      armBase: 110, armSwing: 80, neckBase: 38, headTilt: -14, headBob: 10, tailWag: 70, tailFreq: 6 },
+    { name: 'Noodle Wobble', freq: 1.15, stride: 160, lift: 60, bounce: 26, sway: 24, lean: 0, crouch: 0.9, knee: -1,
+      armBase: 60, armSwing: 60, neckBase: 12, headBob: 20, tailWag: 40, tailFreq: 1.3 },
+    { name: 'Chicken Legs', freq: 1.9, stride: 130, lift: 70, bounce: 12, sway: 8, lean: 14, crouch: 0.84, knee: -1,
+      armBase: 120, armSwing: 30, neckBase: 30, headBob: 25, tailWag: 25, tailFreq: 3 },
+    { name: 'Fancy Prance', freq: 1.3, stride: 160, lift: 110, bounce: 20, sway: 7, lean: -10, crouch: 0.92,
+      armBase: 90, armSwing: 20, neckBase: -6, headTilt: -18, headBob: 5, tailWag: 35, tailFreq: 2.5 },
+    { name: 'Sad Shuffle', freq: 0.85, stride: 60, lift: 8, bounce: 4, sway: 3, lean: 14, crouch: 0.88,
+      armBase: 4, armSwing: 6, neckBase: 70, headTilt: 30, headBob: 3, tailWag: 3, tailFreq: 0.6 }
+  ].map(s => Object.assign({}, BASE_STYLE, s));
+
+  let styleIndex = 0;
+  const T = Object.assign({}, STYLES[0]); // target style params
+  const P = Object.assign({}, STYLES[0]); // current (smoothly blended) params
+  delete T.name; delete P.name;
+
+  /* ---------------------------------------------------------------
+     Animation state
+  --------------------------------------------------------------- */
+  let walking = false;
+  let dir = 1;               // which way the player wants to go
+  let facing = 1;            // current facing (-1..1, animates when flipping)
+  let walkAmt = 0;           // 0 = standing, 1 = full walk
+  let phase = 0;             // walk cycle 0..1
+  let time = 0;
+  let camScreen = 0;         // how far the world has scrolled (screen units)
+  let fitScale = 0.95;       // auto-fit so the dog always fills the screen
+  let weirdLevel = 0;
+
+  const bodyS = { x: 3, v: 0 };
+  const neckS = { x: 18, v: 0 };
+  const headS = { x: 0, v: 0 };
+  const sqS = { x: 1, v: 0 };   // squash & stretch
+  const earS = { x: 10, v: 0 };
+  const tongueS = { x: 0, v: 0 };
+
+  const pose = {
+    hip: { x: 0, y: 0 }, shoulder: { x: 0, y: 0 }, bodyCtrl: { x: 0, y: 0 },
+    neckCtrl: { x: 0, y: 0 }, neckTop: { x: 0, y: 0 },
+    legs: [{}, {}], arms: [{}, {}], b: 0
+  };
+  const legState = [{ stance: true }, { stance: true }];
+
+  // neck-top acceleration (for googly eyes, floppy ear, tongue)
+  const accTrack = { p1: null, p2: null, ax: 0, ay: 0 };
+
+  /* ---------------------------------------------------------------
+     Build the SVG character
+  --------------------------------------------------------------- */
+  const dogG = $('dog');
+
+  // Tail (behind everything)
+  const tailG = el('g', {}, dogG);
+  const tailOut = el('g', {}, tailG), tailFill = el('g', {}, tailG);
+  const tailTube = tube(tailOut, tailFill, props.tailW);
+  function tuftPath(r) {
+    let d = '';
+    const n = 7;
+    for (let i = 0; i <= n; i++) {
+      const a = i / n * TAU;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r;
+      if (i === 0) { d += `M${f1(x)} ${f1(y)}`; continue; }
+      const am = (i - 0.5) / n * TAU;
+      d += ` Q${f1(Math.cos(am) * r * 1.6)} ${f1(Math.sin(am) * r * 1.6)} ${f1(x)} ${f1(y)}`;
+    }
+    return d + 'Z';
+  }
+  const tuft = blob(tailOut, tailFill, 'path', { d: tuftPath(13) });
+
+  function makeLeg(fillColor) {
+    const g = el('g', {}, dogG);
+    const o = el('g', {}, g), fl = el('g', {}, g);
+    const t = tube(o, fl, props.legW, fillColor);
+    const pawO = el('ellipse', { cx: 16, cy: 2, rx: 25, ry: 12, fill: '#111', stroke: '#111', 'stroke-width': OL * 2 }, o);
+    const pawF = el('g', {}, fl);
+    el('ellipse', { cx: 16, cy: 2, rx: 25, ry: 12, fill: fillColor }, pawF);
+    el('path', { d: 'M31 -5 q4 6 0 12 M22 -8 q4 7 0 14', fill: 'none', stroke: '#111', 'stroke-width': 3, 'stroke-linecap': 'round' }, pawF);
+    return { t, pawO, pawF };
+  }
+  function makeArm(fillColor) {
+    const g = el('g', {}, dogG);
+    const o = el('g', {}, g), fl = el('g', {}, g);
+    const t = tube(o, fl, 13, fillColor);
+    const paw = blob(o, fl, 'circle', { r: 9, cx: 0, cy: 0 }, fillColor);
+    return { t, paw };
+  }
+
+  const farLeg = makeLeg('#efefef');
+  const farArm = makeArm('#efefef');
+
+  // Torso: body + neck + head shapes share one outline layer & one fill layer,
+  // so they merge into one smooth blob.
+  const torsoG = el('g', {}, dogG);
+  const torsoOut = el('g', {}, torsoG);
+  const torsoFill = el('g', {}, torsoG);
+  const bodyTube = tube(torsoOut, torsoFill, props.bodyW);
+  const spotsG = el('g', {}, torsoFill);
+  const neckTube = tube(torsoOut, torsoFill, props.neckW);
+  const headOut = el('g', {}, torsoOut);
+  const headFill = el('g', {}, torsoFill);
+  const headDet = el('g', {}, dogG);
+
+  const nearLeg = makeLeg('#fff');
+  const nearArm = makeArm('#fff');
+
+  let eyes = [];
+  let earEl = null, tongueEl = null, browEls = [];
+
+  function buildHead() {
+    const p = props;
+    const sr = 58 * p.snout, scx = 30 + sr * 0.9, scy = 12, sry = 25;
+
+    const outA = `fill="#111" stroke="#111" stroke-width="${OL * 2}"`;
+    headOut.innerHTML = `<ellipse cx="6" cy="-18" rx="56" ry="50" ${outA}/><ellipse cx="${f1(scx)}" cy="${scy}" rx="${f1(sr)}" ry="${sry}" ${outA}/>`;
+    headFill.innerHTML = `<ellipse cx="6" cy="-18" rx="56" ry="50" fill="#fff"/><ellipse cx="${f1(scx)}" cy="${scy}" rx="${f1(sr)}" ry="${sry}" fill="#fff"/>`;
+
+    let s = '';
+    // floppy ear
+    const L = p.earLen;
+    s += `<g class="ear" transform="translate(-26 -44)">
+      <path d="M-13 0 C-30 ${f1(L * 0.55)} -14 ${f1(L)} 4 ${f1(L)} C22 ${f1(L)} 24 ${f1(L * 0.45)} 13 0 Z" fill="#fff" stroke="#111" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-2 ${f1(L * 0.22)} Q-6 ${f1(L * 0.55)} 2 ${f1(L * 0.8)}" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+    </g>`;
+
+    // googly eyes (deliberately different sizes)
+    const eA = p.eyeA, eB = p.eyeB;
+    eyes = [
+      { cx: -4, cy: -58 - eA * 0.3, R: eA },
+      { cx: -4 + eA * 0.85 + eB * 0.75, cy: -52 - eB * 0.3, R: eB }
+    ];
+    if (p.thirdEye) {
+      eyes.push({ cx: (eyes[0].cx + eyes[1].cx) / 2 + 4, cy: Math.min(eyes[0].cy - eA, eyes[1].cy - eB) - 4, R: 16 });
+    }
+    eyes.forEach(e => {
+      e.r = e.R * 0.42; e.ox = rand(-3, 3); e.oy = e.R * 0.3; e.vx = 0; e.vy = 0;
+      s += `<circle cx="${f1(e.cx)}" cy="${f1(e.cy)}" r="${f1(e.R)}" fill="#fff" stroke="#111" stroke-width="5"/>
+        <g class="pupil"><circle r="${f1(e.r)}" fill="#111"/><circle cx="${f1(-e.r * 0.3)}" cy="${f1(-e.r * 0.35)}" r="${f1(e.r * 0.27)}" fill="#fff"/></g>`;
+    });
+    if (p.brows) {
+      eyes.slice(0, 2).forEach((e, i) => {
+        s += `<path class="brow" d="M${f1(e.cx - e.R * 0.9)} ${f1(e.cy - e.R - (i ? 4 : 10))} Q${f1(e.cx)} ${f1(e.cy - e.R - 28)} ${f1(e.cx + e.R * 0.9)} ${f1(e.cy - e.R - (i ? 10 : 4))}" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/>`;
+      });
+    }
+    // nose
+    const nx = scx + sr - 8, ny = scy - 8;
+    s += `<ellipse cx="${f1(nx)}" cy="${f1(ny)}" rx="15" ry="11" fill="#111"/><ellipse cx="${f1(nx - 5)}" cy="${f1(ny - 4)}" rx="4" ry="3" fill="#fff"/>`;
+    if (p.mustache) {
+      const mx = scx + sr * 0.6, my = scy - 1;
+      s += `<path d="M${f1(mx)} ${f1(my)} c-10 12 -28 14 -38 2 c-4 -7 3 -11 7 -6 M${f1(mx)} ${f1(my)} c10 12 28 14 38 2 c4 -7 -3 -11 -7 -6" fill="none" stroke="#111" stroke-width="6" stroke-linecap="round"/>`;
+    }
+    // goofy smile, buck tooth, flappy tongue
+    const m0 = { x: scx - sr * 0.5, y: scy + 18 }, mc = { x: scx + sr * 0.1, y: scy + 30 }, m1 = { x: scx + sr * 0.85, y: scy + 12 };
+    s += `<path d="M${f1(m0.x)} ${f1(m0.y)} Q${f1(mc.x)} ${f1(mc.y)} ${f1(m1.x)} ${f1(m1.y)}" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>`;
+    const tp = quadPt(m0, mc, m1, 0.78);
+    s += `<rect x="${f1(tp.x - 6)}" y="${f1(tp.y - 3)}" width="12" height="14" rx="2" fill="#fff" stroke="#111" stroke-width="3"/>`;
+    const tg = quadPt(m0, mc, m1, 0.42);
+    s += `<g class="tongue" transform="translate(${f1(tg.x)} ${f1(tg.y)})">
+      <path d="M-11 -4 L-11 26 A11 11 0 0 0 11 26 L11 -4 Z" fill="#ff9db0" stroke="#111" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M0 2 L0 20" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+    </g>`;
+    headDet.innerHTML = s;
+    headDet._tongueBase = `translate(${f1(tg.x)} ${f1(tg.y)})`;
+
+    earEl = headDet.querySelector('.ear');
+    tongueEl = headDet.querySelector('.tongue');
+    browEls = Array.from(headDet.querySelectorAll('.brow'));
+    const pupils = headDet.querySelectorAll('.pupil');
+    eyes.forEach((e, i) => { e.el = pupils[i]; });
+  }
+
+  /* ---------------------------------------------------------------
+     Tail rope (verlet physics)
+  --------------------------------------------------------------- */
+  let tail = [];
+  function resetTail() {
+    tail = [];
+    const root = tailRoot();
+    for (let i = 0; i <= props.tailSegs; i++) {
+      const x = root.x - i * 4, y = Math.min(root.y + i * props.tailSeg, GROUND - 8);
+      tail.push({ x, y, px: x, py: y });
+    }
+  }
+  function setTailLength(n) {
+    while (tail.length < n + 1) {
+      const l = tail[tail.length - 1];
+      tail.push({ x: l.x - 2, y: l.y + 4, px: l.x - 2, py: l.y + 4 });
+    }
+    while (tail.length > n + 1) tail.pop();
+  }
+  function tailRoot() {
+    const r = rot(-props.bodyW * 0.42, -props.bodyW * 0.12, pose.b);
+    return { x: pose.hip.x + r.x, y: pose.hip.y + r.y };
+  }
+
+  function updateTail(dt, v) {
+    if (tail.length < 3) return;
+    const seg = props.tailSeg;
+    const root = tailRoot();
+    const wag = P.tailWag * Math.sin(time * TAU * P.tailFreq) * (0.35 + 0.65 * walkAmt) + (1 - walkAmt) * 10 * Math.sin(time * 3);
+    const ra = (160 + wag) * DEG + pose.b;
+    tail[0].x = tail[0].px = root.x; tail[0].y = tail[0].py = root.y;
+    const p1x = root.x + seg * Math.cos(ra), p1y = root.y + seg * Math.sin(ra);
+    tail[1].x = tail[1].px = p1x; tail[1].y = tail[1].py = p1y;
+
+    const wind = -P.moon * v * 3.2;   // air pushes the tail backwards when moving
+    const grav = 1700;
+    const n = tail.length;
+    for (let i = 2; i < n; i++) {
+      const p = tail[i];
+      const vx = (p.x - p.px) * 0.99, vy = (p.y - p.py) * 0.99;
+      p.px = p.x; p.py = p.y;
+      p.x += vx + wind * dt * dt;
+      p.y += vy + grav * dt * dt;
+    }
+    const floor = GROUND - props.tailW / 2 - 1;
+    const groundVx = -P.moon * v * dt;
+    for (let it = 0; it < 8; it++) {
+      for (let i = 2; i < n; i++) {
+        const a = tail[i - 1], b = tail[i];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const d = Math.hypot(dx, dy) || 0.001;
+        const diff = (d - seg) / d;
+        if (i - 1 < 2) { b.x -= dx * diff; b.y -= dy * diff; }
+        else {
+          a.x += dx * diff * 0.5; a.y += dy * diff * 0.5;
+          b.x -= dx * diff * 0.5; b.y -= dy * diff * 0.5;
+        }
+      }
+      for (let i = 2; i < n; i++) {
+        const p = tail[i];
+        if (p.y > floor) {
+          p.y = floor;
+          // drag along the (moving) ground
+          const vx = p.x - p.px;
+          p.px = p.x - lerp(vx, groundVx, 0.3);
+        }
+      }
+    }
+  }
+
+  /* ---------------------------------------------------------------
+     Scenery (scrolls so the dog appears to walk)
+  --------------------------------------------------------------- */
+  const skyG = $('sky'), decoG = $('deco');
+  let decos = [], loopLen = 1600;
+
+  function buildScenery() {
+    skyG.innerHTML = ''; decoG.innerHTML = '';
+    decos = [];
+    loopLen = W + 600;
+    // ground line, slightly wobbly like a pen stroke
+    let d = `M-20 ${GROUND}`;
+    for (let x = 0; x <= W + 40; x += 40) d += ` L${x} ${f1(GROUND + rand(-1.6, 1.6))}`;
+    $('groundLine').setAttribute('d', d);
+
+    const add = (parent, html, x, y, par) => {
+      const g = el('g', {}, parent);
+      g.innerHTML = html;
+      decos.push({ g, x, y, par });
+    };
+    const cloud = '<path d="M0 0 a22 22 0 0 1 26 -24 a30 30 0 0 1 54 -8 a22 22 0 0 1 36 18 a16 16 0 0 1 -4 30 L4 16 a14 14 0 0 1 -4 -16 Z" fill="#fff" stroke="#111" stroke-width="3" stroke-linejoin="round"/>';
+    for (let i = 0; i < 4; i++) add(skyG, cloud, rand(0, loopLen), rand(70, 300), 0.25);
+    const tuftS = '<path d="M0 0 l-7 -16 M0 0 l0 -22 M0 0 l8 -15" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/>';
+    const pebble = '<ellipse cx="0" cy="-4" rx="10" ry="6" fill="#fff" stroke="#111" stroke-width="3"/>';
+    const flower = '<path d="M0 0 q-5 -20 2 -40" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/>' +
+      [0, 72, 144, 216, 288].map(a => `<circle cx="${f1(2 + Math.cos(a * DEG) * 8)}" cy="${f1(-46 + Math.sin(a * DEG) * 8)}" r="6" fill="#fff" stroke="#111" stroke-width="2.5"/>`).join('') +
+      '<circle cx="2" cy="-46" r="4" fill="#111"/>';
+    const hydrant = '<path d="M-14 0 v-42 a14 13 0 0 1 28 0 v42 z M-14 -30 h-8 v10 h8 M14 -30 h8 v10 h-8 M-20 0 h40" fill="#fff" stroke="#111" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="0" cy="-58" r="4" fill="#111"/>';
+    const nT = Math.round(loopLen / 70);
+    for (let i = 0; i < nT; i++) add(decoG, tuftS, rand(0, loopLen), GROUND + 1, 1);
+    for (let i = 0; i < nT / 3; i++) add(decoG, pebble, rand(0, loopLen), GROUND + 1, 1);
+    for (let i = 0; i < 3; i++) add(decoG, flower, rand(0, loopLen), GROUND + 1, 1);
+    add(decoG, hydrant, rand(0, loopLen), GROUND + 1, 1);
+  }
+
+  function renderScenery() {
+    for (const o of decos) {
+      const x = mod(o.x - camScreen * o.par, loopLen) - 300;
+      o.g.setAttribute('transform', `translate(${f1(x)} ${f1(o.y)})`);
+    }
+  }
+
+  /* ---------------------------------------------------------------
+     Dust puffs when feet land
+  --------------------------------------------------------------- */
+  const dustG = $('dust');
+  const dust = [];
+  function spawnDust(x, y, size) {
+    if (dust.length > 30) return;
+    const c = el('circle', { fill: '#fff', stroke: '#111', 'stroke-width': 2.5 }, dustG);
+    dust.push({ c, x, y, r: size * rand(0.4, 0.7), life: 0, max: rand(0.35, 0.55), vx: rand(-40, 40), vy: rand(-60, -20) });
+  }
+  function updateDust(dt, scrollDelta) {
+    for (let i = dust.length - 1; i >= 0; i--) {
+      const p = dust[i];
+      p.life += dt;
+      p.x += p.vx * dt - scrollDelta;
+      p.y += p.vy * dt;
+      p.r += 22 * dt;
+      const k = p.life / p.max;
+      if (k >= 1) { p.c.remove(); dust.splice(i, 1); continue; }
+      p.c.setAttribute('cx', f1(p.x)); p.c.setAttribute('cy', f1(p.y));
+      p.c.setAttribute('r', f1(p.r)); p.c.setAttribute('opacity', f1(1 - k));
+    }
+  }
+
+  /* ---------------------------------------------------------------
+     Speech bubble
+  --------------------------------------------------------------- */
+  const bubbleG = $('bubble'), bubblePath = $('bubblePath'), bubbleText = $('bubbleText');
+  let bubbleLife = 0, nextBark = 4;
+  const BARKS = ['bork.', 'i am normal dog', 'wheee', 'do not look at my legs', 'BORK BORK',
+    'two legs, no regrets', 'heckin walkin', 'is this a walk?', 'my tail is following me',
+    'hello human', 'woof (professionally)', 'zoom zoom', 'i can see sounds', 'very normal. very dog.'];
+  function say(text) {
+    bubbleText.textContent = text;
+    bubbleLife = 2.4;
+  }
+  function renderBubble(dt, headX, headY) {
+    if (bubbleLife <= 0) { bubbleG.setAttribute('opacity', 0); return; }
+    bubbleLife -= dt;
+    const tw = bubbleText.getComputedTextLength ? bubbleText.getComputedTextLength() : 150;
+    const bw = tw + 36, bh = 54;
+    let bx = headX + (facing >= 0 ? 40 : -40 - bw);
+    bx = clamp(bx, 10, W - bw - 10);
+    const by = Math.max(10, headY - 150);
+    const tipX = clamp(headX, bx + 20, bx + bw - 20), tipY = by + bh + 34;
+    const baseX = clamp(tipX, bx + 30, bx + bw - 40);
+    bubblePath.setAttribute('d',
+      `M${f1(bx + 16)} ${f1(by)} H${f1(bx + bw - 16)} Q${f1(bx + bw)} ${f1(by)} ${f1(bx + bw)} ${f1(by + 16)} V${f1(by + bh - 16)} Q${f1(bx + bw)} ${f1(by + bh)} ${f1(bx + bw - 16)} ${f1(by + bh)} ` +
+      `H${f1(baseX + 18)} L${f1(tipX)} ${f1(tipY)} L${f1(baseX)} ${f1(by + bh)} H${f1(bx + 16)} Q${f1(bx)} ${f1(by + bh)} ${f1(bx)} ${f1(by + bh - 16)} V${f1(by + 16)} Q${f1(bx)} ${f1(by)} ${f1(bx + 16)} ${f1(by)} Z`);
+    bubbleText.setAttribute('x', f1(bx + 18));
+    bubbleText.setAttribute('y', f1(by + 36));
+    const a = clamp(bubbleLife / 0.3, 0, 1) * clamp((2.4 - bubbleLife) / 0.12, 0, 1);
+    bubbleG.setAttribute('opacity', f1(a));
+  }
+
+  /* ---------------------------------------------------------------
+     Simulation step (fixed 120 steps per second)
+  --------------------------------------------------------------- */
+  let speed = 0;
+
+  function update(dt) {
+    time += dt;
+
+    // blend style parameters smoothly toward the chosen walk style
+    const kb = 1 - Math.exp(-dt * 4);
+    for (const key in T) P[key] += (T[key] - P[key]) * kb;
+
+    walkAmt += ((walking ? 1 : 0) - walkAmt) * (1 - Math.exp(-dt * 3.5));
+    if (walkAmt < 0.0005 && !walking) walkAmt = 0;
+    phase = mod(phase + P.freq * dt * walkAmt, 1);
+
+    // facing (flips like a pancake when turning)
+    const facingTarget = dir * (T.moon < 0 ? -1 : 1);
+    const prevFacing = facing;
+    facing += (facingTarget - facing) * (1 - Math.exp(-dt * 9));
+    if (Math.sign(prevFacing) !== Math.sign(facing)) {
+      // whip the tail when turning around
+      for (let i = 2; i < tail.length; i++) tail[i].py += 6 + i * 0.3;
+      sqS.v += 3;
+    }
+
+    const v = P.stride * P.freq / P.duty * walkAmt;   // ground speed (dog units/s)
+    speed = v;
+    camScreen += facing * P.moon * v * fitScale * dt;
+
+    // ---- hips: bounce + idle breathing
+    const legL = props.thigh + props.shin;
+    const bounce = P.bounce * walkAmt * (0.5 - 0.5 * Math.cos(TAU * (phase * P.bMul - P.bPh)));
+    const breath = Math.sin(time * 2.2) * 3 * (1 - walkAmt);
+    pose.hip.x = P.sway * 0.8 * Math.sin(TAU * phase + Math.PI / 2) * walkAmt;
+    pose.hip.y = GROUND - legL * P.crouch - bounce + breath;
+
+    // ---- body: lean + side-to-side rocking, through a wobbly spring
+    const idleLook = Math.sin(time * 0.7) * 3 * (1 - walkAmt);
+    const bodyTarget = P.lean * walkAmt + 3 * (1 - walkAmt) + P.sway * Math.sin(TAU * phase) * walkAmt + idleLook;
+    spring(bodyS, bodyTarget, 160, 11, dt);
+    const b = bodyS.x * DEG;
+    pose.b = b;
+    const up = { x: Math.sin(b), y: -Math.cos(b) };
+    const fwd = { x: Math.cos(b), y: Math.sin(b) };
+    pose.shoulder.x = pose.hip.x + up.x * props.bodyLen;
+    pose.shoulder.y = pose.hip.y + up.y * props.bodyLen;
+    pose.bodyCtrl.x = (pose.hip.x + pose.shoulder.x) / 2 + fwd.x * props.belly;
+    pose.bodyCtrl.y = (pose.hip.y + pose.shoulder.y) / 2 + fwd.y * props.belly;
+
+    // ---- legs (procedural gait + IK)
+    const phases = [phase, mod(phase + P.offset, 1)];
+    const idleX = [18, -14];
+    const attachX = [10, -10], attachY = [8, 4];
+    for (let i = 0; i < 2; i++) {
+      const lp = phases[i];
+      let gx, gy, toe = 0, stance;
+      if (lp < P.duty) {
+        const u = lp / P.duty;
+        gx = P.stride * (0.5 - u) + 8; gy = GROUND - 12; stance = true;
+      } else {
+        const u = (lp - P.duty) / (1 - P.duty);
+        const e = u * u * (3 - 2 * u);
+        gx = P.stride * (-0.5 + e) + 8;
+        gy = GROUND - 12 - P.lift * Math.sin(Math.PI * u);
+        toe = Math.sin(Math.PI * u) * 32;
+        stance = false;
+      }
+      const tx = lerp(idleX[i], gx, walkAmt), ty = lerp(GROUND - 12, gy, walkAmt);
+      const ax = pose.hip.x + attachX[i], ay = pose.hip.y + attachY[i];
+      const s = ik(ax, ay, tx, ty, props.thigh, props.shin, P.knee);
+      pose.legs[i] = { ax, ay, kx: s.kx, ky: s.ky, ex: s.ex, ey: s.ey, toe: toe * walkAmt };
+      // landing: dust + squash
+      if (stance && !legState[i].stance && walkAmt > 0.5) {
+        legState[i].land = true;
+        sqS.v -= 0.5 + P.bounce / 40;
+      }
+      legState[i].stance = stance;
+    }
+
+    // ---- tiny arms
+    const shArm = {
+      x: pose.hip.x + up.x * props.bodyLen * 0.8 + fwd.x * props.bodyW * 0.36,
+      y: pose.hip.y + up.y * props.bodyLen * 0.8 + fwd.y * props.bodyW * 0.36
+    };
+    const idleFlap = Math.sin(time * 3.2) * 6 * (1 - walkAmt);
+    const armAngles = [
+      P.armBase + P.armSwing * Math.sin(TAU * phase + Math.PI) * walkAmt + idleFlap,
+      P.armBase + P.armSwing * Math.sin(TAU * phase) * walkAmt - idleFlap
+    ];
+    const armOff = [{ x: 0, y: 0 }, { x: -8, y: -5 }];
+    for (let i = 0; i < 2; i++) {
+      const aw = (armAngles[i] - bodyS.x) * DEG;
+      const fa = aw + 50 * DEG;
+      const ul = 26 * props.armLen, fl = 22 * props.armLen;
+      const sx = shArm.x + armOff[i].x, sy = shArm.y + armOff[i].y;
+      const ex = sx + Math.sin(aw) * ul, ey = sy + Math.cos(aw) * ul;
+      pose.arms[i] = { sx, sy, ex, ey, hx: ex + Math.sin(fa) * fl, hy: ey + Math.cos(fa) * fl };
+    }
+
+    // ---- long wobbly neck (lags behind the body = funny delayed motion)
+    const neckTarget = bodyS.x + P.neckBase + P.headBob * Math.sin(2 * TAU * phase) * walkAmt * 0.6 + Math.sin(time * 1.3) * 4 * (1 - walkAmt);
+    spring(neckS, neckTarget, 70, 6, dt);
+    const na = neckS.x * DEG;
+    pose.neckTop.x = pose.shoulder.x + props.neckLen * Math.sin(na);
+    pose.neckTop.y = pose.shoulder.y - props.neckLen * Math.cos(na);
+    const curl = (14 + (neckS.x - neckTarget) * 1.4) * DEG;
+    pose.neckCtrl.x = pose.shoulder.x + props.neckLen * 0.55 * Math.sin(na - curl);
+    pose.neckCtrl.y = pose.shoulder.y - props.neckLen * 0.55 * Math.cos(na - curl);
+
+    // ---- head tilt
+    const headTarget = P.headTilt + (neckS.x - neckTarget) * -0.9 + P.headBob * Math.sin(2 * TAU * phase + 1) * 0.5 * walkAmt +
+      Math.sin(time * 0.9) * 9 * (1 - walkAmt);
+    spring(headS, headTarget, 120, 8, dt);
+
+    // ---- acceleration of the head (drives googly eyes, ear, tongue)
+    const nt = { x: pose.neckTop.x, y: pose.neckTop.y };
+    if (accTrack.p1 && accTrack.p2) {
+      let ax = (nt.x - 2 * accTrack.p1.x + accTrack.p2.x) / (dt * dt);
+      let ay = (nt.y - 2 * accTrack.p1.y + accTrack.p2.y) / (dt * dt);
+      ax = clamp(ax, -8000, 8000); ay = clamp(ay, -8000, 8000);
+      accTrack.ax = lerp(accTrack.ax, ax, 0.3);
+      accTrack.ay = lerp(accTrack.ay, ay, 0.3);
+    }
+    accTrack.p2 = accTrack.p1; accTrack.p1 = nt;
+
+    const hr = -headS.x * DEG;
+    const gx = -accTrack.ax, gy = 1500 - accTrack.ay;         // felt gravity
+    const hg = rot(gx, gy, hr);                                 // in head space
+    for (const e of eyes) {
+      e.vx += hg.x * dt; e.vy += hg.y * dt;
+      e.vx *= 0.996; e.vy *= 0.996;
+      e.ox += e.vx * dt; e.oy += e.vy * dt;
+      const lim = e.R - e.r - 3;
+      const d = Math.hypot(e.ox, e.oy);
+      if (d > lim) {
+        const nx = e.ox / d, ny = e.oy / d;
+        e.ox = nx * lim; e.oy = ny * lim;
+        const vn = e.vx * nx + e.vy * ny;
+        if (vn > 0) { e.vx -= 1.55 * vn * nx; e.vy -= 1.55 * vn * ny; }
+        e.vx *= 0.985; e.vy *= 0.985;
+      }
+    }
+
+    spring(earS, -headS.x * 0.8 + 8, 50, 3.2, dt);
+    earS.v += (accTrack.ax * 0.1 + accTrack.ay * 0.25) * dt;
+    spring(tongueS, -headS.x, 40, 2.6, dt);
+    tongueS.v += (accTrack.ax * 0.14 - accTrack.ay * 0.2) * dt;
+
+    // ---- squash & stretch
+    spring(sqS, 1, 220, 9, dt);
+    sqS.x = clamp(sqS.x, 0.6, 1.5);
+
+    // ---- tail
+    updateTail(dt, v);
+  }
+
+  /* ---------------------------------------------------------------
+     Render (once per frame)
+  --------------------------------------------------------------- */
+  function estimateFit() {
+    const legL = props.thigh + props.shin;
+    const neckAng = (P.neckBase + P.lean) * DEG;
+    const hh = legL * P.crouch + props.bodyLen * Math.cos(P.lean * DEG) +
+      props.neckLen * Math.max(0.3, Math.cos(neckAng)) + props.headScale * (60 + Math.max(props.eyeA, props.eyeB) * 1.3 + (props.thirdEye ? 30 : 0)) + 40;
+    const forward = props.bodyW * 0.5 + props.neckLen * Math.max(0, Math.sin(neckAng)) + props.headScale * (70 + 116 * props.snout);
+    const back = props.bodyW * 0.5 + Math.min(props.tailSegs * props.tailSeg, 300) * 0.7;
+    const sV = (GROUND - 16) / hh;
+    const sW = (W * 0.94) / (forward + back);
+    return { s: Math.min(1.1, sV, sW), forward, back };
+  }
+
+  let lastDogX = W / 2;
+  function render(frameDt) {
+    const fit = estimateFit();
+    fitScale += (fit.s - fitScale) * (1 - Math.exp(-frameDt * 2.5));
+    const s = fitScale;
+    const fz = Math.abs(facing) < 0.03 ? (facing < 0 ? -0.03 : 0.03) : facing;
+    const sqy = sqS.x, sqx = 2 - sqS.x;
+    const sxAll = fz * s * sqx, syAll = s * sqy;
+    const dogX = W / 2 - fz * s * (fit.forward - fit.back) / 2;
+    lastDogX = dogX;
+    dogG.setAttribute('transform', `translate(${f1(dogX)} ${GROUND}) scale(${sxAll.toFixed(4)} ${syAll.toFixed(4)}) translate(0 ${-GROUND})`);
+    const toScreen = (x, y) => ({ x: dogX + sxAll * x, y: GROUND + syAll * (y - GROUND) });
+
+    // tail
+    let d = `M${f1(tail[0].x)} ${f1(tail[0].y)}`;
+    for (let i = 1; i < tail.length - 1; i++) {
+      const mx = (tail[i].x + tail[i + 1].x) / 2, my = (tail[i].y + tail[i + 1].y) / 2;
+      d += ` Q${f1(tail[i].x)} ${f1(tail[i].y)} ${f1(mx)} ${f1(my)}`;
+    }
+    const last = tail[tail.length - 1], prev = tail[tail.length - 2];
+    d += ` L${f1(last.x)} ${f1(last.y)}`;
+    tailTube.set(d);
+    const ta = Math.atan2(last.y - prev.y, last.x - prev.x) / DEG;
+    tuft.set({ transform: `translate(${f1(last.x)} ${f1(last.y)}) rotate(${f1(ta)})` });
+
+    // legs
+    const legParts = [nearLeg, farLeg];
+    for (let i = 0; i < 2; i++) {
+      const L = pose.legs[i], part = legParts[i];
+      part.t.set(`M${f1(L.ax)} ${f1(L.ay)} L${f1(L.kx)} ${f1(L.ky)} L${f1(L.ex)} ${f1(L.ey)}`);
+      const tr = `translate(${f1(L.ex)} ${f1(L.ey)}) rotate(${f1(L.toe)})`;
+      part.pawO.setAttribute('transform', tr);
+      part.pawF.setAttribute('transform', tr);
+      if (legState[i].land) {
+        legState[i].land = false;
+        const p = toScreen(L.ex + 16, GROUND);
+        for (let k = 0; k < 3; k++) spawnDust(p.x + rand(-20, 20), GROUND - rand(2, 10), 14 * s);
+      }
+    }
+
+    // arms
+    const armParts = [nearArm, farArm];
+    for (let i = 0; i < 2; i++) {
+      const A = pose.arms[i], part = armParts[i];
+      part.t.set(`M${f1(A.sx)} ${f1(A.sy)} L${f1(A.ex)} ${f1(A.ey)} L${f1(A.hx)} ${f1(A.hy)}`);
+      part.paw.set({ cx: f1(A.hx), cy: f1(A.hy) });
+    }
+
+    // body + neck
+    bodyTube.width(props.bodyW);
+    neckTube.width(props.neckW);
+    tailTube.width(props.tailW);
+    nearLeg.t.width(props.legW); farLeg.t.width(props.legW);
+    bodyTube.set(`M${f1(pose.hip.x)} ${f1(pose.hip.y)} Q${f1(pose.bodyCtrl.x)} ${f1(pose.bodyCtrl.y)} ${f1(pose.shoulder.x)} ${f1(pose.shoulder.y)}`);
+    neckTube.set(`M${f1(pose.shoulder.x)} ${f1(pose.shoulder.y)} Q${f1(pose.neckCtrl.x)} ${f1(pose.neckCtrl.y)} ${f1(pose.neckTop.x)} ${f1(pose.neckTop.y)}`);
+
+    // spots follow the body
+    const spotEls = spotsG.children;
+    const up = { x: Math.sin(pose.b), y: -Math.cos(pose.b) }, fwd = { x: Math.cos(pose.b), y: Math.sin(pose.b) };
+    props.spots.forEach((sp, i) => {
+      const bulge = props.belly * 2 * sp.u * (1 - sp.u);
+      const x = pose.hip.x + up.x * props.bodyLen * sp.u + fwd.x * (sp.w * props.bodyW * 0.3 + bulge);
+      const y = pose.hip.y + up.y * props.bodyLen * sp.u + fwd.y * (sp.w * props.bodyW * 0.3 + bulge);
+      spotEls[i].setAttribute('transform', `translate(${f1(x)} ${f1(y)}) rotate(${f1(pose.b / DEG + sp.a)})`);
+    });
+
+    // head
+    const ht = `translate(${f1(pose.neckTop.x)} ${f1(pose.neckTop.y)}) rotate(${f1(headS.x)}) scale(${props.headScale.toFixed(3)})`;
+    headOut.setAttribute('transform', ht);
+    headFill.setAttribute('transform', ht);
+    headDet.setAttribute('transform', ht);
+    for (const e of eyes) e.el.setAttribute('transform', `translate(${f1(e.cx + e.ox)} ${f1(e.cy + e.oy)})`);
+    if (earEl) earEl.setAttribute('transform', `translate(-26 -44) rotate(${f1(earS.x)})`);
+    if (tongueEl) tongueEl.setAttribute('transform', `${headDet._tongueBase} rotate(${f1(clamp(tongueS.x, -80, 80))})`);
+    browEls.forEach((bEl, i) => {
+      const wig = Math.sin(time * 7 + i * 2) * 4 - walkAmt * 4;
+      bEl.setAttribute('transform', `translate(0 ${f1(wig)})`);
+    });
+
+    // shadow
+    const hipScr = toScreen(pose.hip.x, pose.hip.y);
+    const lift = clamp((GROUND - (props.thigh + props.shin) * P.crouch - pose.hip.y) / 80, -0.3, 1);
+    const sh = $('shadow');
+    sh.setAttribute('cx', f1(hipScr.x)); sh.setAttribute('cy', GROUND + 2);
+    sh.setAttribute('rx', f1(130 * s * (1 - lift * 0.35))); sh.setAttribute('ry', f1(11 * s));
+
+    // speech bubble near the head
+    const headScr = toScreen(pose.neckTop.x, pose.neckTop.y - 60 * props.headScale);
+    renderBubble(frameDt, headScr.x, headScr.y);
+
+    renderScenery();
+  }
+
+  /* ---------------------------------------------------------------
+     Main loop
+  --------------------------------------------------------------- */
+  const STEP = 1 / 120;
+  let acc = 0, lastT = performance.now(), lastCam = 0;
+  let boilT = 0, seed = 1;
+  const turb = $('turb');
+  let perfFrames = 0, perfTime = 0, filterOn = true;
+
+  function frame(now) {
+    let fdt = (now - lastT) / 1000;
+    lastT = now;
+    if (!(fdt > 0)) fdt = 1 / 60;
+    fdt = Math.min(fdt, 0.05);
+
+    acc += fdt;
+    let steps = 0;
+    while (acc >= STEP && steps < 8) { update(STEP); acc -= STEP; steps++; }
+    if (steps === 8) acc = 0;
+
+    // random barks while walking
+    if (walking) {
+      nextBark -= fdt;
+      if (nextBark <= 0) { say(pick(BARKS)); nextBark = rand(6, 11); }
+    }
+
+    render(fdt);
+    updateDust(fdt, camScreen - lastCam);
+    lastCam = camScreen;
+
+    // "boiling" hand-drawn lines
+    boilT += fdt;
+    if (boilT > 0.14) { boilT = 0; seed = (seed % 6) + 1; turb.setAttribute('seed', seed); }
+
+    // if the device is slow, switch off the sketch filter to keep it smooth
+    if (filterOn && now > 2500) {
+      perfFrames++; perfTime += fdt;
+      if (perfFrames >= 90) {
+        if (perfTime / perfFrames > 0.03) { $('scene').removeAttribute('filter'); filterOn = false; }
+        perfFrames = 0; perfTime = 0;
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------------------------------------------------------------
+     Screen size
+  --------------------------------------------------------------- */
+  function resize() {
+    const r = $('stageWrap').getBoundingClientRect();
+    const aspect = r.width / Math.max(1, r.height);
+    W = Math.round(Math.max(480, H * aspect));
+    const svg = $('stage');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const filt = $('sketch');
+    filt.setAttribute('width', W + 200);
+    buildScenery();
+  }
+
+  /* ---------------------------------------------------------------
+     Controls
+  --------------------------------------------------------------- */
+  const btnToggle = $('btnToggle');
+  function updateHud() {
+    btnToggle.innerHTML = walking ? '&#9632; STOP' : '&#9654; START';
+    $('styleName').textContent = STYLES[styleIndex].name;
+    $('weirdLevel').textContent = weirdLevel;
+    const caps = ['normal dog (allegedly)', 'slightly off', 'the neighbours are talking', 'the vet is concerned',
+      'scientists are confused', 'NASA called', 'beyond science', 'ultimate noodle being', 'please stop', 'there is no going back'];
+    $('weirdCaption').textContent = caps[Math.min(weirdLevel, caps.length - 1)];
+  }
+  function callout(text) {
+    const c = $('callout');
+    c.textContent = text;
+    c.classList.remove('pop');
+    void c.offsetWidth;   // restart the CSS animation
+    c.classList.add('pop');
+  }
+
+  function setWalking(on) {
+    if (walking === on) return;
+    walking = on;
+    if (on) { nextBark = rand(2, 4); sqS.v += 2; }
+    updateHud();
+  }
+  function toggleWalk() { setWalking(!walking); }
+  function goDir(d) {
+    if (dir !== d) dir = d;
+    setWalking(true);
+  }
+  function setStyle(i) {
+    styleIndex = i;
+    const st = STYLES[i];
+    for (const k in T) T[k] = st[k];
+    updateHud();
+  }
+  function newWalk() {
+    let i;
+    do { i = Math.floor(Math.random() * STYLES.length); } while (i === styleIndex);
+    setStyle(i);
+    callout(STYLES[i].name.toUpperCase() + '!');
+    setWalking(true);
+    sqS.v += 3;
+  }
+
+  function poke() {
+    sqS.v += 7;
+    for (const e of eyes) { e.vx += rand(-900, 900); e.vy += rand(-900, -300); }
+    earS.v += rand(-400, 400);
+    tongueS.v += rand(-500, 500);
+    say(pick(['BORK?!', 'boing', 'hey!', 'that tickles', 'WOOF!', 'rude.', 'again!']));
+  }
+
+  const MUTATIONS = [
+    { name: 'NOODLE NECK!', ok: p => p.neckLen < 420, f: p => { p.neckLen = Math.min(p.neckLen * 1.35, 430); } },
+    { name: 'LONG BOI BODY!', ok: p => p.bodyLen < 560, f: p => { p.bodyLen = Math.min(p.bodyLen * 1.25, 580); } },
+    { name: 'MEGA GOOGLY EYES!', ok: p => p.eyeA < 70, f: p => { p.eyeA = Math.min(p.eyeA * 1.3, 74); p.eyeB = Math.min(p.eyeB * 1.3, 62); } },
+    { name: 'MISMATCHED EYES!', ok: p => p.eyeA / p.eyeB < 3, f: p => { p.eyeA = Math.min(p.eyeA * 1.4, 74); p.eyeB = Math.max(p.eyeB * 0.65, 12); } },
+    { name: 'TAIL OF DESTINY!', ok: p => p.tailSegs < 50, f: p => { p.tailSegs = Math.min(p.tailSegs + 7, 52); } },
+    { name: 'STILT LEGS!', ok: p => p.thigh < 240, f: p => { p.thigh = Math.min(p.thigh * 1.25, 250); p.shin = Math.min(p.shin * 1.25, 240); } },
+    { name: 'STUBBY LEGS!', ok: p => p.thigh > 60, f: p => { p.thigh = Math.max(p.thigh * 0.7, 55); p.shin = Math.max(p.shin * 0.7, 52); } },
+    { name: 'MEGA SNOOT!', ok: p => p.snout < 2.6, f: p => { p.snout = Math.min(p.snout * 1.4, 2.8); } },
+    { name: 'TINY HEAD!', ok: p => p.headScale > 0.5, f: p => { p.headScale = Math.max(p.headScale * 0.7, 0.45); } },
+    { name: 'BIG HEAD ENERGY!', ok: p => p.headScale < 1.8, f: p => { p.headScale = Math.min(p.headScale * 1.35, 1.9); } },
+    { name: 'THIRD EYE OPENED!', ok: p => !p.thirdEye, f: p => { p.thirdEye = true; } },
+    { name: 'EYEBROWS OF CONCERN!', ok: p => !p.brows, f: p => { p.brows = true; } },
+    { name: 'DISTINGUISHED MUSTACHE!', ok: p => !p.mustache, f: p => { p.mustache = true; } },
+    { name: 'SPOTS!', ok: p => p.spots.length < 12, f: p => {
+      for (let i = 0; i < 3; i++) p.spots.push({ u: rand(0.15, 0.85), w: rand(-1, 1), r: rand(9, 20), a: rand(0, 180) });
+    } },
+    { name: 'CHONKY!', ok: p => p.bodyW < 190, f: p => { p.bodyW = Math.min(p.bodyW * 1.35, 200); } },
+    { name: 'SKINNY LEGEND!', ok: p => p.bodyW > 45, f: p => { p.bodyW = Math.max(p.bodyW * 0.68, 40); } },
+    { name: 'MEGA EAR!', ok: p => p.earLen < 190, f: p => { p.earLen = Math.min(p.earLen * 1.45, 200); } },
+    { name: 'T-REX ARMS!', ok: p => p.armLen > 0.4, f: p => { p.armLen = Math.max(p.armLen * 0.55, 0.35); } },
+    { name: 'WHY ARE THE ARMS LONG?!', ok: p => p.armLen < 3.5, f: p => { p.armLen = Math.min(p.armLen * 1.9, 4); } },
+    { name: 'NOODLE LEGS!', ok: p => p.legW > 14, f: p => { p.legW = Math.max(p.legW * 0.6, 12); } }
+  ];
+
+  function rebuildSpots() {
+    spotsG.innerHTML = '';
+    props.spots.forEach(sp => el('ellipse', { cx: 0, cy: 0, rx: f1(sp.r), ry: f1(sp.r * 0.75), fill: '#111' }, spotsG));
+  }
+
+  function weirder() {
+    const options = MUTATIONS.filter(m => m.ok(props));
+    const names = [];
+    const count = Math.min(options.length, Math.random() < 0.5 ? 1 : 2);
+    for (let i = 0; i < count; i++) {
+      const idx = Math.floor(Math.random() * options.length);
+      const m = options.splice(idx, 1)[0];
+      m.f(props);
+      names.push(m.name);
+    }
+    weirdLevel++;
+    buildHead();
+    rebuildSpots();
+    setTailLength(props.tailSegs);
+    let si;
+    do { si = Math.floor(Math.random() * STYLES.length); } while (si === styleIndex);
+    setStyle(si);
+    setWalking(true);
+    poke();
+    say(pick(['i feel... different', 'what is happening to me', 'NEW BODY WHO DIS', 'i am become noodle', 'my vet will hear about this', 'cool cool cool']));
+    callout(names.length ? names.join(' + ') : 'MAXIMUM WEIRD REACHED!');
+    updateHud();
+  }
+
+  function reset() {
+    props = JSON.parse(JSON.stringify(DEFAULT_PROPS));
+    weirdLevel = 0;
+    walking = false; dir = 1; facing = 1; walkAmt = 0; phase = 0;
+    Object.assign(bodyS, { x: 3, v: 0 }); Object.assign(neckS, { x: 18, v: 0 }); Object.assign(headS, { x: 0, v: 0 });
+    Object.assign(sqS, { x: 1, v: 0 }); Object.assign(earS, { x: 10, v: 0 }); Object.assign(tongueS, { x: 0, v: 0 });
+    setStyle(0);
+    for (const k in T) P[k] = T[k];
+    buildHead();
+    rebuildSpots();
+    update(STEP);
+    resetTail();
+    callout('BACK TO NORMAL(ISH)');
+    say('i feel normal again. mostly.');
+    updateHud();
+  }
+
+  // buttons (blur after click so SPACE never "re-clicks" a focused button)
+  const bind = (id, fn) => $(id).addEventListener('click', e => { fn(); e.currentTarget.blur(); });
+  bind('btnToggle', toggleWalk);
+  bind('btnLeft', () => goDir(-1));
+  bind('btnRight', () => goDir(1));
+  bind('weirder', weirder);
+  bind('btnStyle', newWalk);
+  bind('btnReset', reset);
+  dogG.addEventListener('pointerdown', e => { e.preventDefault(); poke(); });
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.key === ' ') {
+      e.preventDefault();
+      if (!e.repeat) toggleWalk();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault(); goDir(-1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault(); goDir(1);
+    } else if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const k = e.key.toLowerCase();
+      if (k === 'w') weirder();
+      else if (k === 'n') newWalk();
+      else if (k === 'r') reset();
+    }
+  });
+  window.addEventListener('keyup', e => { if (e.code === 'Space' || e.key === ' ') e.preventDefault(); });
+  window.addEventListener('resize', resize);
+
+  /* ---------------------------------------------------------------
+     Go!
+  --------------------------------------------------------------- */
+  resize();
+  buildHead();
+  rebuildSpots();
+  update(STEP);
+  resetTail();
+  updateHud();
+  say('hello. i am dog.');
+  requestAnimationFrame(frame);
+
+  // tiny hook used for automated testing
+  window.__weirdDog = { get walking() { return walking; }, get dir() { return dir; }, get weirdLevel() { return weirdLevel; },
+    get camScreen() { return camScreen; }, get styleName() { return STYLES[styleIndex].name; } };
+})();
+</script>
+</body>
+</html>
